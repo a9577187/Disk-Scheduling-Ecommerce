@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopSmart - Smart Shopping Experience</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="js/itemDatabase.js"></script>
+    <style>
+        .product-card {
+            transition: all 0.3s ease;
+        }
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .discount-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .rating-stars {
+            color: #FFD700;
+        }
+        .add-to-cart:hover {
+            background-color: #FF9900 !important;
+        }
+        .combo-highlight {
+            border-left: 4px solid #FF9900;
+        }
+        .combo-item-list {
+            max-height: 200px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #FF9900 #f0f0f0;
+        }
+        .combo-item-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        .combo-item-list::-webkit-scrollbar-track {
+            background: #f0f0f0;
+        }
+        .combo-item-list::-webkit-scrollbar-thumb {
+            background-color: #FF9900;
+            border-radius: 6px;
+        }
+        .expand-btn {
+            transition: all 0.3s ease;
+        }
+        .expand-btn.collapsed i {
+            transform: rotate(0deg);
+        }
+        .expand-btn.expanded i {
+            transform: rotate(180deg);
+        }
+        #shelf {
+            display: flex;
+            flex-direction: row;
+            gap: 5px;
+            width: 100%;
+            max-width: 1000px;
+            margin: 20px auto;
+            overflow-x: auto;
+            padding: 10px;
+            background-color: #f3f4f6;
+            border-radius: 8px;
+            position: relative;
+            min-height: 200px;
+        }
+        .shelf-item {
+            background-color: #e2e8f0;
+            text-align: center;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            min-width: 40px;
+            height: 40px;
+            line-height: 40px;
+            flex-shrink: 0;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        .shelf-item.highlight {
+            background-color: #f6e05e;
+            transform: scale(1.1);
+            z-index: 1;
+        }
+        .shelf-item.picked {
+            background-color: #68d391;
+            transform: scale(1.05);
+        }
+        #robot {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            font-size: 24px;
+            line-height: 30px;
+            text-align: center;
+            transition: transform 0.8s ease;
+            z-index: 2;
+            bottom: 0;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background-color: #e2e8f0;
+            border-radius: 2px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background-color: #3b82f6;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-gray-900 text-white">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-4">
+                <a href="#" class="text-2xl font-bold text-orange-400">ShopSmart</a>
+                <div class="hidden md:flex items-center bg-gray-800 rounded-md px-3 py-1 flex-1 max-w-xl">
+                    <input type="text" placeholder="Search for mega combos..." class="bg-transparent border-none outline-none w-full text-white px-2 py-1">
+                    <button class="bg-orange-500 hover:bg-orange-600 px-4 py-1 rounded-r-md">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="flex items-center space-x-6">
+                <a href="#" class="hover:text-orange-400"><i class="fas fa-user"></i> Account</a>
+                <a href="#" class="hover:text-orange-400"><i class="fas fa-heart"></i> Wishlist</a>
+                <a href="#" class="hover:text-orange-400 flex items-center" id="viewCartBtn">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span id="cartCount" class="ml-1 bg-orange-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">0</span>
+                </a>
+            </div>
+        </div>
+        <div class="bg-gray-800 py-2 px-4">
+            <div class="container mx-auto flex space-x-6 text-sm">
+                <a href="#" class="text-white hover:text-orange-400">All</a>
+                <a href="#" class="text-white hover:text-orange-400">Today's Deals</a>
+                <a href="#" class="text-white hover:text-orange-400">Customer Service</a>
+                <a href="#" class="text-white hover:text-orange-400">Gift Cards</a>
+                <a href="#" class="text-white hover:text-orange-400">Registry</a>
+                <a href="#" class="text-white hover:text-orange-400">Sell</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- Hero Banner -->
+        <div class="bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl p-6 mb-8 text-white">
+            <div class="max-w-2xl">
+                <h1 class="text-3xl md:text-4xl font-bold mb-4">Smart Shopping Experience</h1>
+                <p class="text-lg mb-6">Choose from our curated combos or create your own custom bundle. Watch as our smart system optimizes the picking process!</p>
+                <div class="flex space-x-4">
+                    <button id="viewCombosBtn" class="bg-white text-blue-600 px-6 py-2 rounded-md font-medium hover:bg-gray-100">View Combos</button>
+                    <button id="createComboBtn" class="bg-transparent border-2 border-white px-6 py-2 rounded-md font-medium hover:bg-white hover:text-blue-600">Create Custom Combo</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Predefined Combos Section -->
+        <section id="predefinedCombos" class="mb-12">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">Featured Mega Combos</h2>
+                <a href="#" class="text-blue-600 hover:underline">See all combos</a>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="combosGrid">
+                <!-- Combos will be loaded here -->
+            </div>
+        </section>
+
+        <!-- Custom Combo Section -->
+        <section id="customCombo" class="mb-12 hidden">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Create Your Custom Combo</h2>
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="mb-6">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Select Items</label>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="availableItems">
+                        <!-- Available items will be loaded here -->
+                    </div>
+                </div>
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold mb-3">Your Custom Combo</h3>
+                    <div id="selectedItems" class="space-y-2">
+                        <!-- Selected items will appear here -->
+                    </div>
+                </div>
+                <button id="addToCartCustom" class="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2 rounded-md font-medium">Add to Cart</button>
+            </div>
+        </section>
+
+        <!-- Cart Modal -->
+        <div id="cartModal" class="fixed inset-0 bg-black bg-opacity-50 hidden">
+            <div class="bg-white w-full max-w-md mx-auto mt-20 rounded-lg shadow-xl">
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-bold">Your Cart</h2>
+                        <button id="closeCartBtn" class="text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div id="cartItems" class="space-y-4 mb-4">
+                        <!-- Cart items will appear here -->
+                    </div>
+                    <div class="border-t pt-4">
+                        <button id="placeOrderBtn" class="w-full bg-orange-500 hover:bg-orange-600 text-white px-6 py-2 rounded-md font-medium">Place Order</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Processing Visualization -->
+        <div id="processingVisualization" class="hidden">
+            <div class="bg-white shadow-lg rounded-lg p-8 w-full max-w-4xl text-center">
+                <h2 class="text-2xl font-bold mb-6 text-orange-500">Order Processing</h2>
+                <p class="text-gray-700 mb-4">Simulating warehouse picking process...</p>
+                
+                <div class="progress-bar">
+                    <div id="progressBarFill" class="progress-bar-fill" style="width: 0%"></div>
+                </div>
+
+                <div id="shelf" class="relative">
+                    <div id="robot">🤖</div>
+                </div>
+
+                <div class="results text-left">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p><strong>Order Type:</strong> <span id="orderType">N/A</span></p>
+                            <p><strong>Items:</strong> <span id="items">N/A</span></p>
+                        </div>
+                        <div>
+                            <p><strong>Algorithm:</strong> <span id="algorithm">N/A</span></p>
+                            <p><strong>Total Seek:</strong> <span id="totalSeek">N/A</span></p>
+                            <p><strong>Average Seek:</strong> <span id="avgSeek">N/A</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Cart state
+        let cart = [];
+        let selectedCustomItems = [];
+        
+        // Update the predefined combos with practical combinations
+        const predefinedCombos = {
+            1: {
+                id: 1,
+                name: "Work From Home Pro Kit",
+                description: "Everything you need for your home office setup. Enhance productivity and comfort with this essential work-from-home bundle.",
+                items: [5, 6, 7, 8, 9, 11, 15, 22],
+                originalPrice: 299.99,
+                salePrice: 229.99,
+                discount: 23,
+                rating: 4.8,
+                reviewCount: 1253
+            },
+            2: {
+                id: 2,
+                name: "Mobile Professional Bundle",
+                description: "Stay productive on the go with this essential mobile accessories combo. Perfect for professionals who work from anywhere.",
+                items: [2, 3, 12, 13, 21, 16, 22],
+                originalPrice: 249.99,
+                salePrice: 189.99,
+                discount: 24,
+                rating: 4.6,
+                reviewCount: 876
+            },
+            3: {
+                id: 3,
+                name: "Ultimate Entertainment Package",
+                description: "Transform any space into an entertainment hub with premium audio and video equipment.",
+                items: [1, 14, 16, 17, 19, 23],
+                originalPrice: 419.99,
+                salePrice: 299.99,
+                discount: 29,
+                rating: 4.7,
+                reviewCount: 1642
+            },
+            4: {
+                id: 4,
+                name: "Student Success Kit",
+                description: "Everything a student needs for academic success. Study efficiently with this carefully selected bundle of essentials.",
+                items: [2, 3, 7, 8, 12, 19, 21],
+                originalPrice: 229.99,
+                salePrice: 169.99,
+                discount: 26,
+                rating: 4.5,
+                reviewCount: 2187
+            },
+            5: {
+                id: 5,
+                name: "Smart Home Starter Pack",
+                description: "Begin your smart home journey with these essential connected devices that work together seamlessly.",
+                items: [15, 17, 23, 24],
+                originalPrice: 399.99,
+                salePrice: 299.99,
+                discount: 25,
+                rating: 4.4,
+                reviewCount: 956
+            },
+            6: {
+                id: 6,
+                name: "Content Creator Kit",
+                description: "Professional-grade equipment for aspiring content creators, vloggers, and streamers.",
+                items: [1, 11, 17, 20, 14, 15],
+                originalPrice: 499.99,
+                salePrice: 359.99,
+                discount: 28,
+                rating: 4.9,
+                reviewCount: 1324
+            }
+        };
+
+        // DOM Elements
+        const viewCombosBtn = document.getElementById('viewCombosBtn');
+        const createComboBtn = document.getElementById('createComboBtn');
+        const predefinedCombosSection = document.getElementById('predefinedCombos');
+        const customCombo = document.getElementById('customCombo');
+        const cartModal = document.getElementById('cartModal');
+        const viewCartBtn = document.getElementById('viewCartBtn');
+        const closeCartBtn = document.getElementById('closeCartBtn');
+        const cartItems = document.getElementById('cartItems');
+        const cartCount = document.getElementById('cartCount');
+        const placeOrderBtn = document.getElementById('placeOrderBtn');
+        const addToCartCustomBtn = document.getElementById('addToCartCustom');
+        const processingVisualization = document.getElementById('processingVisualization');
+        const shelf = document.getElementById('shelf');
+        const robot = document.getElementById('robot');
+        const progressBarFill = document.getElementById('progressBarFill');
+
+        // Initialize shelf
+        for (let i = 0; i < 100; i++) {
+            const item = document.createElement('div');
+            item.className = 'shelf-item';
+            item.textContent = i;
+            shelf.appendChild(item);
+        }
+
+        // Event Listeners
+        viewCombosBtn.addEventListener('click', () => {
+            predefinedCombosSection.classList.remove('hidden');
+            customCombo.classList.add('hidden');
+            loadCombos();
+        });
+
+        createComboBtn.addEventListener('click', () => {
+            predefinedCombosSection.classList.add('hidden');
+            customCombo.classList.remove('hidden');
+            loadAvailableItems();
+        });
+
+        viewCartBtn.addEventListener('click', () => {
+            cartModal.classList.remove('hidden');
+            updateCartDisplay();
+        });
+
+        closeCartBtn.addEventListener('click', () => {
+            cartModal.classList.add('hidden');
+        });
+
+        placeOrderBtn.addEventListener('click', () => {
+            if (cart.length === 0) {
+                alert('Your cart is empty!');
+                return;
+            }
+            
+            // Store cart data in localStorage
+            const cartData = JSON.stringify(cart);
+            localStorage.setItem('cartData', cartData);
+            
+            // Close the modal
+            cartModal.classList.add('hidden');
+            
+            // Redirect to processing page
+            window.location.href = 'processing.html';
+        });
+
+        // Functions
+        async function loadCombos() {
+            const combosGrid = document.getElementById('combosGrid');
+            combosGrid.innerHTML = '';
+
+            Object.values(predefinedCombos).forEach(combo => {
+                const comboCard = document.createElement('div');
+                comboCard.className = 'bg-white rounded-lg shadow-md overflow-hidden product-card relative';
+                
+                // Add discount badge
+                const discountBadge = document.createElement('div');
+                discountBadge.className = 'discount-badge bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold';
+                discountBadge.textContent = `SAVE ${combo.discount}%`;
+                comboCard.appendChild(discountBadge);
+
+                // Calculate per item price
+                const perItemPrice = (combo.salePrice / combo.items.length).toFixed(2);
+
+                comboCard.innerHTML += `
+                    <div class="p-4">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <span class="text-xs text-gray-500">Mega Combo #${combo.id}</span>
+                                <h3 class="text-lg font-semibold text-gray-800 mb-2">${combo.name}</h3>
+                            </div>
+                            <div class="flex items-center">
+                                <div class="rating-stars">
+                                    ${'<i class="fas fa-star"></i>'.repeat(Math.floor(combo.rating))}
+                                    ${combo.rating % 1 !== 0 ? '<i class="fas fa-star-half-alt"></i>' : ''}
+                                </div>
+                                <span class="text-xs text-gray-500 ml-1">(${combo.reviewCount.toLocaleString()})</span>
+                            </div>
+                        </div>
+                        
+                        <div class="my-4 combo-item-list">
+                            ${combo.items.map(itemId => `
+                                <div class="flex items-center space-x-2 mb-2">
+                                    <i class="fas fa-check-circle text-green-500"></i>
+                                    <span class="text-sm">${itemDatabase[itemId]?.name || `Item ${itemId}`}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                        
+                        <div class="combo-highlight bg-blue-50 p-3 rounded-md mb-4">
+                            <p class="text-sm text-gray-600">${combo.description}</p>
+                        </div>
+                        
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-gray-500 line-through text-sm">$${combo.originalPrice.toFixed(2)}</p>
+                                <p class="text-xl font-bold text-gray-900">$${combo.salePrice.toFixed(2)}</p>
+                                <p class="text-xs text-gray-500">$${perItemPrice} per item</p>
+                            </div>
+                            <button class="add-to-cart bg-yellow-400 hover:bg-yellow-500 text-gray-900 px-4 py-2 rounded-md font-medium transition-colors" 
+                                    data-combo-id="${combo.id}">
+                                Buy Now
+                            </button>
+                        </div>
+                    </div>
+                `;
+                combosGrid.appendChild(comboCard);
+            });
+
+            // Add event listeners to Add to Cart buttons
+            document.querySelectorAll('.add-to-cart').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const comboId = parseInt(e.target.dataset.comboId);
+                    const combo = predefinedCombos[comboId];
+                    addToCart({
+                        type: 'combo',
+                        id: comboId,
+                        name: combo.name, 
+                        price: combo.salePrice,
+                        items: combo.items
+                    });
+                });
+            });
+        }
+
+        function getItemName(itemNumber) {
+            const itemNames = {
+                1: "Wireless Noise-Canceling Headphones",
+                2: "20,000mAh Fast Charging Power Bank",
+                3: "Bluetooth Speaker",
+                4: "Smart Watch",
+                5: "Tablet",
+                6: "Laptop",
+                7: "Smartphone",
+                8: "Camera",
+                9: "Gaming Console",
+                10: "Portable SSD 1TB",
+                11: "RGB Gaming Mouse Pad (Large)",
+                12: "Smartphone Gimbal Stabilizer",
+                13: "Wireless Charging Pad (2 devices)",
+                14: "Laptop Cooling Pad",
+                15: "Smart LED Desk Lamp",
+                16: "USB-C to Multiple Adapters Set"
+            };
+            return itemNames[itemNumber] || `Item ${itemNumber}`;
+        }
+
+        function loadAvailableItems() {
+            const availableItemsContainer = document.getElementById('availableItems');
+            availableItemsContainer.innerHTML = '';
+
+            Object.values(itemDatabase).forEach(item => {
+                const itemCard = document.createElement('div');
+                itemCard.className = 'bg-white rounded-lg shadow-sm p-4 custom-combo-item';
+                itemCard.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h4 class="font-medium">${item.name}</h4>
+                            <p class="text-sm text-gray-500">$${item.price.toFixed(2)}</p>
+                        </div>
+                        <button class="add-item-btn bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded-md text-sm" 
+                                data-id="${item.id}">
+                            Add
+                        </button>
+                    </div>
+                `;
+                availableItemsContainer.appendChild(itemCard);
+            });
+
+            // Add event listeners to Add buttons
+            document.querySelectorAll('.add-item-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const itemId = parseInt(e.target.dataset.id);
+                    const item = itemDatabase[itemId];
+                    addToCustomCombo(item);
+                });
+            });
+        }
+
+        function addToCustomCombo(item) {
+            const selectedItems = document.getElementById('selectedItems');
+            
+            // Check if item is already selected
+            if (selectedCustomItems.find(i => i.id === item.id)) {
+                alert('This item is already in your combo!');
+                return;
+            }
+            
+            selectedCustomItems.push(item);
+
+            const itemElement = document.createElement('div');
+            itemElement.className = 'flex justify-between items-center bg-gray-50 p-3 rounded-md';
+            itemElement.innerHTML = `
+                <span>${item.name}</span>
+                <div class="flex items-center space-x-2">
+                    <span class="text-sm text-gray-500">$${item.price.toFixed(2)}</span>
+                    <button class="remove-item-btn text-red-500 hover:text-red-700" data-id="${item.id}">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            selectedItems.appendChild(itemElement);
+
+            // Add event listener to remove button
+            itemElement.querySelector('.remove-item-btn').addEventListener('click', (e) => {
+                const itemId = parseInt(e.target.closest('button').dataset.id);
+                selectedCustomItems = selectedCustomItems.filter(i => i.id !== itemId);
+                itemElement.remove();
+            });
+        }
+
+        // Add event listener for the Add to Cart Custom button
+        addToCartCustomBtn.addEventListener('click', () => {
+            if (selectedCustomItems.length === 0) {
+                alert('Please select at least one item for your custom combo!');
+                return;
+            }
+
+            const customCombo = {
+                type: 'custom',
+                items: selectedCustomItems.map(item => item.id),
+                name: `Custom Combo (${selectedCustomItems.length} items)`,
+                price: selectedCustomItems.reduce((sum, item) => sum + item.price, 0)
+            };
+
+            cart.push(customCombo);
+            updateCartCount();
+            updateCartDisplay();
+
+            // Clear selected items
+            selectedCustomItems = [];
+            document.getElementById('selectedItems').innerHTML = '';
+            alert('Custom combo added to cart!');
+        });
+
+        function addToCart(item) {
+            cart.push(item);
+            updateCartCount();
+            updateCartDisplay();
+            // Show cart modal instead of alert
+            cartModal.classList.remove('hidden');
+        }
+
+        function updateCartCount() {
+            cartCount.textContent = cart.length;
+        }
+
+        function updateCartDisplay() {
+            cartItems.innerHTML = '';
+            if (cart.length === 0) {
+                cartItems.innerHTML = '<p class="text-gray-500 text-center">Your cart is empty</p>';
+                return;
+            }
+
+            cart.forEach((item, index) => {
+                const cartItem = document.createElement('div');
+                cartItem.className = 'cart-item flex justify-between items-center bg-gray-50 p-3 rounded-md';
+                cartItem.innerHTML = `
+                    <div>
+                        <h4 class="font-medium">${item.type === 'combo' ? `Combo ${item.id}` : item.name}</h4>
+                        ${item.type === 'custom' ? `<p class="text-sm text-gray-500">${item.items.length} items - $${item.price.toFixed(2)}</p>` : ''}
+                    </div>
+                    <button class="remove-from-cart text-red-500 hover:text-red-700" data-index="${index}">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+                cartItems.appendChild(cartItem);
+            });
+
+            // Add event listeners to remove buttons
+            document.querySelectorAll('.remove-from-cart').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const index = parseInt(e.target.closest('button').dataset.index);
+                    cart.splice(index, 1);
+                    updateCartCount();
+                    updateCartDisplay();
+                });
+            });
+        }
+
+        async function animateRobot(data, currentIndex, totalItems) {
+            return new Promise((resolve) => {
+                let currentStep = 0;
+                const items = document.getElementsByClassName('shelf-item');
+                const robot = document.getElementById('robot');
+                const shelf = document.getElementById('shelf');
+                const progressBarFill = document.getElementById('progressBarFill');
+
+                if (!items.length || !robot || !shelf || !progressBarFill) {
+                    console.error('Required elements not found for animation');
+                    console.log('Items:', items.length);
+                    console.log('Robot:', robot);
+                    console.log('Shelf:', shelf);
+                    console.log('Progress Bar:', progressBarFill);
+                    resolve();
+                    return;
+                }
+
+                const progressPerItem = 100 / totalItems;
+                const baseProgress = currentIndex * progressPerItem;
+
+                function move() {
+                    if (currentStep >= data.animationSteps.length) {
+                        resolve();
+                        return;
+                    }
+
+                    const step = data.animationSteps[currentStep];
+                    const toItem = items[step.to];
+
+                    if (!toItem) {
+                        console.error('Invalid item index:', step.to);
+                        resolve();
+                        return;
+                    }
+
+                    const shelfRect = shelf.getBoundingClientRect();
+                    const itemRect = toItem.getBoundingClientRect();
+
+                    // Move robot horizontally (1D)
+                    const newX = itemRect.left - shelfRect.left + itemRect.width / 2 - 15;
+                    robot.style.transform = `translateX(${newX}px)`;
+
+                    // Update progress bar
+                    const stepProgress = (currentStep + 1) / data.animationSteps.length * progressPerItem;
+                    progressBarFill.style.width = `${baseProgress + stepProgress}%`;
+
+                    toItem.classList.add('highlight');
+                    setTimeout(() => {
+                        toItem.classList.remove('highlight');
+                        toItem.classList.add('picked');
+                    }, 700);
+
+                    currentStep++;
+                    setTimeout(move, 1000);
+                }
+
+                // Set robot initial position
+                const startItem = items[data.start];
+                if (!startItem) {
+                    console.error('Invalid start position:', data.start);
+                    resolve();
+                    return;
+                }
+
+                const shelfRect = shelf.getBoundingClientRect();
+                const startRect = startItem.getBoundingClientRect();
+                const initialX = startRect.left - shelfRect.left + startRect.width / 2 - 15;
+                robot.style.transform = `translateX(${initialX}px)`;
+
+                // Add a small delay before starting the animation
+                setTimeout(move, 100);
+            });
+        }
+
+        async function startSimulation() {
+            if (cart.length === 0) {
+                alert('No items in cart!');
+                return;
+            }
+
+            // Hide cart modal and show processing visualization
+            cartModal.classList.add('hidden');
+            processingVisualization.classList.remove('hidden');
+
+            // Reset visualization state
+            const shelf = document.getElementById('shelf');
+            const progressBarFill = document.getElementById('progressBarFill');
+
+            if (!shelf || !progressBarFill) {
+                console.error('Required elements not found');
+                alert('Error initializing visualization');
+                return;
+            }
+
+            // Clear and reinitialize shelf
+            shelf.innerHTML = '';
+            progressBarFill.style.width = '0%';
+
+            // Create and initialize robot
+            const robot = document.createElement('div');
+            robot.id = 'robot';
+            robot.textContent = '🤖';
+            robot.style.position = 'absolute';
+            robot.style.bottom = '0';
+            robot.style.left = '0';
+            robot.style.zIndex = '2';
+            robot.style.width = '30px';
+            robot.style.height = '30px';
+            robot.style.fontSize = '24px';
+            robot.style.lineHeight = '30px';
+            robot.style.textAlign = 'center';
+            robot.style.transition = 'transform 0.8s ease';
+            shelf.appendChild(robot);
+
+            // Reinitialize shelf with proper styling
+            for (let i = 0; i < 100; i++) {
+                const item = document.createElement('div');
+                item.className = 'shelf-item';
+                item.textContent = i;
+                shelf.appendChild(item);
+            }
+
+            // Force a reflow to ensure elements are rendered
+            shelf.offsetHeight;
+
+            // Update order type display
+            document.getElementById('orderType').textContent = cart.length === 1 ? 
+                (cart[0].type === 'combo' ? 'Predefined Combo' : 'Custom Combo') : 
+                'Multiple Items';
+
+            // For each item in cart, run simulation
+            for (let i = 0; i < cart.length; i++) {
+                const item = cart[i];
+                const startPos = 50; // Start position
+
+                try {
+                    // Prepare request data
+                    const requestData = {
+                        comboId: item.type === 'combo' ? item.id : 'custom',
+                        start: startPos
+                    };
+
+                    // Add items only for custom combos
+                    if (item.type === 'custom') {
+                        requestData.items = item.items;
+                    }
+
+                    console.log('Sending request:', requestData);
+
+                    const response = await fetch('http://localhost:5000/simulate', {
+                        method: 'POST',
+                        headers: { 
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify(requestData)
+                    });
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        throw new Error(`Server error: ${response.status} - ${errorText}`);
+                    }
+
+                    const data = await response.json();
+                    console.log('Received response:', data);
+
+                    if (!data.animationSteps || !data.items) {
+                        throw new Error('Invalid response format from server');
+                    }
+
+                    updateResults(data);
+                    
+                    // Add a small delay to ensure DOM is ready
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                    await animateRobot(data, i, cart.length);
+                } catch (error) {
+                    console.error('Simulation error:', error);
+                    alert(`Error running simulation: ${error.message}`);
+                    // Reset visualization on error
+                    processingVisualization.classList.add('hidden');
+                    cartModal.classList.remove('hidden');
+                    return;
+                }
+            }
+
+            // Wait a bit before redirecting to show the final state
+            await new Promise(resolve => setTimeout(resolve, 2000));
+
+            // Redirect to order confirmation after all simulations
+            const params = new URLSearchParams();
+            cart.forEach((item, index) => {
+                params.append(`name${index}`, item.type === 'combo' ? `Combo ${item.id}` : item.name);
+                params.append(`price${index}`, item.type === 'custom' ? item.price : '389.99');
+            });
+            window.location.href = 'order.html?' + params.toString();
+        }
+
+        function updateResults(data) {
+            try {
+                document.getElementById('algorithm').textContent = data.algorithm || 'N/A';
+                document.getElementById('totalSeek').textContent = data.totalSeek || 'N/A';
+                document.getElementById('avgSeek').textContent = data.averageSeek || 'N/A';
+                document.getElementById('items').textContent = Array.isArray(data.items) ? data.items.join(', ') : 'N/A';
+            } catch (error) {
+                console.error('Error updating results:', error);
+            }
+        }
+
+        // Initialize
+        loadCombos();
+    </script>
+</body>
+</html> 

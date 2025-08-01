@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Confirmation | ShopSmart</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center justify-center">
+    <div class="bg-white shadow-lg rounded-lg p-8 w-full max-w-2xl">
+        <h1 class="text-2xl font-bold mb-6 text-center text-orange-500">Order Confirmation</h1>
+        <div class="mb-6">
+            <h2 class="text-xl font-semibold mb-2">Order Details</h2>
+            <p><strong>Product:</strong> <span id="productName">N/A</span></p>
+            <p><strong>Price:</strong> <span id="price">N/A</span></p>
+        </div>
+        <div class="mb-6">
+            <h2 class="text-xl font-semibold mb-2">Processing Details</h2>
+            <p><strong>Combo ID:</strong> <span id="comboId">N/A</span></p>
+            <p><strong>Algorithm Used:</strong> <span id="algorithm">N/A</span></p>
+            <p><strong>Total Processing Time:</strong> <span id="totalProcessingTime">N/A</span></p>
+            <p><strong>Average Processing Time:</strong> <span id="averageProcessingTime">N/A</span></p>
+            <p><strong>Items Picked:</strong> <span id="items">N/A</span></p>
+        </div>
+        <button id="confirmButton" class="w-full bg-orange-500 hover:bg-orange-600 text-white px-6 py-2 rounded-md font-medium">Confirm Order</button>
+    </div>
+    <script>
+        // Get URL parameters
+        const params = new URLSearchParams(window.location.search);
+        const name = params.get('name') || 'N/A';
+        const price = params.get('price') || 'N/A';
+        const comboId = params.get('comboId') || 'N/A';
+        const algorithm = params.get('algorithm') || 'N/A';
+        const totalProcessingTime = params.get('totalSeek') || 'N/A';
+        const averageProcessingTime = params.get('avgSeek') || 'N/A';
+        const items = params.get('items') || 'N/A';
+
+        // Update page with parameters
+        document.getElementById('productName').textContent = name;
+        document.getElementById('price').textContent = price;
+        document.getElementById('comboId').textContent = comboId;
+        document.getElementById('algorithm').textContent = algorithm;
+        document.getElementById('totalProcessingTime').textContent = totalProcessingTime;
+        document.getElementById('averageProcessingTime').textContent = averageProcessingTime;
+        document.getElementById('items').textContent = items;
+
+        // Confirm order button
+        document.getElementById('confirmButton').addEventListener('click', () => {
+            alert('Order confirmed! Thank you for your purchase.');
+            window.location.href = 'shop.html';
+        });
+    </script>
+</body>
+</html>
